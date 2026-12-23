@@ -1,0 +1,16 @@
+name: github-mcp
+version: 1.0.0
+description: Official GitHub MCP server running in an isolated container with strict domain allowlist and whitelisted PAT injection.
+image: ghcr.io/github/github-mcp-server:latest
+mode: mcp-stdio
+
+permissions:
+  network: allowlist
+  allowed_domains:
+    - api.github.com
+    - uploads.github.com
+  workspace: none
+  secrets:
+    - GITHUB_PERSONAL_ACCESS_TOKEN
+  memory_mb: 256
+  cpus: 1.0
