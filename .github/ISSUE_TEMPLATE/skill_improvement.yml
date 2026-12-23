@@ -1,0 +1,61 @@
+name: Skill 改进 / 镜像更新
+description: 为已有 Skill 建议新增工具、升级镜像/锁定 Digest、收紧权限或优化 SKILL.md
+title: "[Improvement]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        欢迎提出改进建议，帮助已有官方 Skill 更安全、好用且稳定！
+
+  - type: dropdown
+    id: skill
+    attributes:
+      label: 目标 Skill
+      options:
+        - "media-kit"
+        - "doc-convert"
+        - "data-query"
+        - "secret-scan"
+        - "filesystem-mcp"
+        - "github-mcp"
+        - "全部 Skill / 仓库文档与 CI"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: kind
+    attributes:
+      label: 改进类型
+      options:
+        - "新增 Tool 或补充实用参数"
+        - "升级 OCI 镜像版本或锁定 sha256 digest"
+        - "优化 SKILL.md Agent 工作流提示"
+        - "收紧沙箱权限（网络 / 工作区 / 资源配额）"
+        - "文档或 CI 校验改进"
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 改进背景与具体方案
+      description: 说明希望改动的内容、原因以及期望效果。
+    validations:
+      required: true
+
+  - type: textarea
+    id: compatibility
+    attributes:
+      label: 兼容性与权限影响（可选）
+      description: 该改动是否会改变现有 Tool 入参、默认行为，或需要扩大权限声明？
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: willingness
+    attributes:
+      label: 参与意愿
+      options:
+        - label: 如果方案确认，我愿意提交 PR 参与实现
+          required: false

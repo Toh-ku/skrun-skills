@@ -1,0 +1,93 @@
+name: Skill 问题报告
+description: 反馈已有 Skill 的配置错误、镜像兼容性问题、沙箱报错或 SKILL.md 缺陷
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢反馈问题！若是 `skrun` CLI、MCP 网关或容器运行时本身的问题，请前往 [`Toh-ku/skrun`](https://github.com/Toh-ku/skrun/issues) 提交。
+        提交前请**务必脱敏日志中的 Secret、Token 或敏感路径**。
+
+  - type: dropdown
+    id: skill
+    attributes:
+      label: 受影响的 Skill
+      options:
+        - "media-kit"
+        - "doc-convert"
+        - "data-query"
+        - "secret-scan"
+        - "filesystem-mcp"
+        - "github-mcp"
+        - "其他 Skill / 仓库文档与 CI"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: category
+    attributes:
+      label: 问题类型
+      options:
+        - "skill.yaml 参数、命令模板或权限配置错误"
+        - "OCI 镜像拉取失败、只读根文件系统或温池兼容问题"
+        - "SKILL.md 工作流指引有误、过时或不完整"
+        - "安全边界或最小权限问题"
+        - "其他"
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: 问题描述
+      description: 请清晰说明实际表现与预期行为。
+      placeholder: |
+        **实际行为：**
+        ...
+
+        **预期行为：**
+        ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: 复现步骤
+      description: 列出可以稳定复现该问题的命令或 MCP 调用参数。
+      placeholder: |
+        1. `skrun install official/<skill>`
+        2. `skrun run <skill> <tool> ...`
+        3. 出现错误 ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: environment
+    attributes:
+      label: 运行环境
+      value: |
+        - OS / Arch: (例如 Windows 11 amd64 / macOS arm64 / Ubuntu 24.04)
+        - 容器引擎: (Docker Desktop / Docker Engine / Podman / OrbStack 及版本)
+        - skrun 版本: (`skrun version`)
+        - AI 客户端（如涉及）: (Claude Code / Cursor / Codex / Gemini CLI / Antigravity)
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: 相关报错输出（已脱敏）
+      description: 附上相关命令输出或 `skrun audit` 记录，请确保不含任何密钥明文。
+      render: text
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: 提交前确认
+      options:
+        - label: 我已确认日志与附件中不包含任何 Secret / Token 明文
+          required: true

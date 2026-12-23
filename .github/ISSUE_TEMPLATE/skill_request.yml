@@ -1,0 +1,63 @@
+name: 新 Skill 提案
+description: 提议在官方 skrun-skills 仓库新增一个容器化 Agent Skill
+title: "[Skill]: "
+labels: ["new-skill"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢为 `skrun-skills` 生态提出新 Skill 想法！提交前建议先查看 [`README.md`](https://github.com/Toh-ku/skrun-skills#available-skills) 确认尚未存在同类技能，并参考 [`docs/skill-developer-guide.md`](https://github.com/Toh-ku/skrun-skills/blob/main/docs/skill-developer-guide.md)。
+
+  - type: input
+    id: skill_name
+    attributes:
+      label: Skill 名称
+      description: 需符合 `^[a-z0-9][a-z0-9_-]{0,63}$`（建议使用 kebab-case，且禁止包含双下划线 `__`）
+      placeholder: 例如：semgrep-scan / pdf-extract / postgres-mcp
+    validations:
+      required: true
+
+  - type: dropdown
+    id: mode
+    attributes:
+      label: 预期执行模式
+      options:
+        - "mode: command（结构化 argv 命令模板，复用现有 CLI 镜像）"
+        - "mode: mcp-stdio（上游 MCP Server 容器透传）"
+        - "待讨论"
+    validations:
+      required: true
+
+  - type: textarea
+    id: purpose
+    attributes:
+      label: 使用场景与核心能力
+      description: 该 Skill 解决什么高频问题？预期暴露哪些 Tools 以及在 `SKILL.md` 中引导怎样的工作流？
+      placeholder: |
+        - 典型场景：...
+        - 预期 Tools：...
+        - 工作流要点：...
+    validations:
+      required: true
+
+  - type: textarea
+    id: image_and_permissions
+    attributes:
+      label: 候选 OCI 镜像与最小权限需求
+      description: "请尽量给出可复现的公开镜像（`mode: command` 镜像需含 `/bin/sh` 与 `sleep` 且支持只读根文件系统），并遵循最小权限原则。"
+      value: |
+        - OCI 镜像: (例如 `ghcr.io/...:<version>` 或官方 Alpine/Debian 镜像)
+        - 网络权限 (`network`): `none` / `allowlist`（列出必需域名）
+        - 工作区权限 (`workspace`): `none` / `ro` / `rw`
+        - 所需密钥 (`secrets`): 无 / 列出大写环境变量名
+        - 资源配额 (`memory_mb` / `cpus`): 例如 `512 MB / 1.0 CPU`
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: willingness
+    attributes:
+      label: 参与意愿
+      options:
+        - label: 如果方案确认，我愿意提交 PR 实现该 Skill
+          required: false

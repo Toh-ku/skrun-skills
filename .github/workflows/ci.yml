@@ -1,0 +1,146 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  validate-skills:
+    name: Validate Skills & Metadata
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout skrun-skills
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install PyYAML
+        run: pip install --quiet pyyaml
+
+      - name: Validate skill manifests and SKILL.md workflows
+        run: python3 .github/scripts/validate_skills.py
+
+  skrun-cli-check:
+    name: Verify with skrun CLI
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout skrun-skills
+        uses: actions/checkout@v4
+
+      - name: Checkout skrun runtime
+        uses: actions/checkout@v4
+        with:
+          repository: Toh-ku/skrun
+          path: .skrun-runtime
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: .skrun-runtime/go.mod
+          cache-dependency-path: .skrun-runtime/go.sum
+
+      - name: Build skrun binary
+        working-directory: .skrun-runtime
+        run: go build -o "$RUNNER_TEMP/skrun" ./cmd/skrun
+
+      - name: Verify install, SKILL.md sync, list, run help, and remove
+        shell: bash
+        run: |
+          set -euo pipefail
+          export SKRUN_HOME="$RUNNER_TEMP/skrun-home"
+          export SKRUN_AGENTS_SKILLS_DIR="$RUNNER_TEMP/agents-skills"
+          SKRUN="$RUNNER_TEMP/skrun"
+
+          installed=0
+          for dir in skills/*/; do
+            name="$(basename "$dir")"
+            echo "::group::Verify skill: $name"
+            "$SKRUN" install -y --tap ./skills "$name"
+
+            synced="$SKRUN_AGENTS_SKILLS_DIR/$name/SKILL.md"
+            if [ ! -f "$synced" ]; then
+              echo "::error::Synced SKILL.md not found at $synced"
+              exit 1
+            fi
+            if ! cmp -s "skills/$name/SKILL.md" "$synced"; then
+              echo "::error::Synced SKILL.md for $name differs from source"
+              exit 1
+            fi
+
+            "$SKRUN" run "$name"
+            installed=$((installed + 1))
+            echo "::endgroup::"
+          done
+
+          if [ "$installed" -eq 0 ]; then
+            echo "::error::No skills found under skills/"
+            exit 1
+          fi
+
+          echo "::group::Verify skrun list"
+          list_out="$("$SKRUN" list)"
+          echo "$list_out"
+          for dir in skills/*/; do
+            name="$(basename "$dir")"
+            if ! printf '%s\n' "$list_out" | grep -Eq "(^|[[:space:]])${name}([[:space:]]|$)"; then
+              echo "::error::Skill $name missing from skrun list output"
+              exit 1
+            fi
+          done
+          echo "::endgroup::"
+
+          echo "::group::Verify skrun remove cleanup"
+          for dir in skills/*/; do
+            name="$(basename "$dir")"
+            "$SKRUN" remove "$name"
+            if [ -e "$SKRUN_AGENTS_SKILLS_DIR/$name/SKILL.md" ]; then
+              echo "::error::Synced SKILL.md for $name was not cleaned up on remove"
+              exit 1
+            fi
+          done
+          echo "::endgroup::"
+
+  secret-scan:
+    name: Secret Scan (Gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout skrun-skills (full history)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install Gitleaks
+        shell: bash
+        env:
+          GITLEAKS_VERSION: "8.21.2"
+        run: |
+          set -euo pipefail
+          base_url="https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}"
+          archive="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          checksums="gitleaks_${GITLEAKS_VERSION}_checksums.txt"
+
+          curl -fsSL "${base_url}/${archive}" -o "${RUNNER_TEMP}/${archive}"
+          curl -fsSL "${base_url}/${checksums}" -o "${RUNNER_TEMP}/${checksums}"
+
+          (cd "${RUNNER_TEMP}" && grep "  ${archive}$" "${checksums}" | sha256sum -c -)
+          tar -xzf "${RUNNER_TEMP}/${archive}" -C "${RUNNER_TEMP}" gitleaks
+          chmod +x "${RUNNER_TEMP}/gitleaks"
+
+      - name: Scan repository for leaked secrets
+        shell: bash
+        run: |
+          set -euo pipefail
+          "${RUNNER_TEMP}/gitleaks" detect --source . --no-banner --redact --verbose

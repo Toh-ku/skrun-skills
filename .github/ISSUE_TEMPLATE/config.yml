@@ -1,0 +1,11 @@
+blank_issues_enabled: true
+contact_links:
+  - name: skrun 运行时主仓库 (Toh-ku/skrun)
+    url: https://github.com/Toh-ku/skrun/issues
+    about: 如果是 skrun CLI、MCP 网关、沙箱引擎或密钥库本身的问题，请前往主仓库反馈
+  - name: Skill 开发指南 (docs/skill-developer-guide.md)
+    url: https://github.com/Toh-ku/skrun-skills/blob/main/docs/skill-developer-guide.md
+    about: 查看完整 skill.yaml 规范、OCI 镜像兼容检查项与本地联调步骤
+  - name: 贡献指南 (CONTRIBUTING.md)
+    url: https://github.com/Toh-ku/skrun-skills/blob/main/CONTRIBUTING.md
+    about: 了解目录约定、最小权限基线与 PR 提交前检查清单

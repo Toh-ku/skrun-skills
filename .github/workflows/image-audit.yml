@@ -1,0 +1,133 @@
+name: OCI Image Audit
+
+on:
+  schedule:
+    # Weekly audit every Monday at 02:00 UTC
+    - cron: "0 2 * * 1"
+  workflow_dispatch:
+    inputs:
+      skill:
+        description: "Specific skill directory name under skills/ (leave empty to audit all)"
+        required: false
+        default: ""
+        type: string
+      check_runtime:
+        description: "Pull mode:command images and verify warm-pool /bin/sh + sleep compatibility"
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  audit-images:
+    name: Audit OCI Images & Warm-Pool Compatibility
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout skrun-skills
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install PyYAML
+        run: pip install --quiet pyyaml
+
+      - name: Inspect manifests and verify command-mode warm-pool compatibility
+        shell: bash
+        env:
+          TARGET_SKILL: ${{ inputs.skill }}
+          CHECK_RUNTIME: ${{ github.event_name == 'schedule' || inputs.check_runtime }}
+        run: |
+          set -euo pipefail
+
+          audit_list="$(
+            python3 - <<'PY'
+          import os
+          import sys
+          from pathlib import Path
+          import yaml
+
+          target = os.environ.get("TARGET_SKILL", "").strip()
+          skills_root = Path("skills")
+          if target:
+              dirs = [skills_root / target]
+              if not dirs[0].is_dir():
+                  print(f"::error::Skill directory not found: skills/{target}", file=sys.stderr)
+                  sys.exit(1)
+          else:
+              dirs = sorted(p for p in skills_root.iterdir() if p.is_dir() and not p.name.startswith("."))
+
+          if not dirs:
+              print("::error::No skills found under skills/", file=sys.stderr)
+              sys.exit(1)
+
+          for d in dirs:
+              spec = yaml.safe_load((d / "skill.yaml").read_text(encoding="utf-8"))
+              name = spec["name"]
+              mode = spec.get("mode", "command")
+              image = spec["image"]
+              digest = spec.get("digest", "")
+              print(f"{name}\t{mode}\t{image}\t{digest}")
+          PY
+          )"
+
+          {
+            echo "## OCI Image Audit Summary"
+            echo ""
+            echo "| Skill | Mode | Image | Manifest | Warm-Pool (\`/bin/sh\` + \`sleep\`) |"
+            echo "| :--- | :--- | :--- | :--- | :--- |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          failed=0
+          while IFS=$'\t' read -r name mode image digest; do
+            [ -n "$name" ] || continue
+            ref="$image"
+            if [ -n "$digest" ]; then
+              ref="${image}@${digest}"
+            fi
+
+            echo "::group::Auditing $name ($ref)"
+            manifest_status="FAIL"
+            runtime_status="N/A"
+
+            if docker manifest inspect "$ref" >/dev/null 2>&1; then
+              manifest_status="OK"
+            else
+              echo "::error::Failed to inspect OCI manifest for $name ($ref)"
+              failed=1
+            fi
+
+            if [ "$mode" = "command" ] && [ "$CHECK_RUNTIME" = "true" ] && [ "$manifest_status" = "OK" ]; then
+              if docker run --rm \
+                --network none \
+                --read-only \
+                --tmpfs /tmp:rw,noexec,nosuid,size=64m \
+                --cap-drop ALL \
+                --security-opt no-new-privileges:true \
+                --entrypoint /bin/sh \
+                "$ref" -c 'command -v sleep >/dev/null'; then
+                runtime_status="OK"
+              else
+                echo "::error::Image for command-mode skill $name ($ref) failed warm-pool /bin/sh + sleep check"
+                runtime_status="FAIL"
+                failed=1
+              fi
+            elif [ "$mode" = "command" ] && [ "$CHECK_RUNTIME" != "true" ]; then
+              runtime_status="SKIPPED"
+            fi
+
+            echo "| \`$name\` | \`$mode\` | \`$ref\` | $manifest_status | $runtime_status |" >> "$GITHUB_STEP_SUMMARY"
+            echo "::endgroup::"
+          done <<< "$audit_list"
+
+          if [ "$failed" -ne 0 ]; then
+            exit 1
+          fi
