@@ -26,7 +26,7 @@ tools:
       - --report-format
       - json
       - --report-path
-      - "-"
+      - /dev/stdout
 
   - name: scan_path
     description: Scan a specific relative file or subdirectory inside the workspace for leaked secrets, returning a redacted JSON report.
@@ -49,4 +49,4 @@ tools:
       - --report-format
       - json
       - --report-path
-      - "-"
+      - /dev/stdout

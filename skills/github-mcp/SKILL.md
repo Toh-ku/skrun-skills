@@ -6,10 +6,11 @@ description: Use when reading or managing GitHub issues, pull requests, reposito
 # GitHub MCP Workflow
 
 ## Prerequisites
-- Before using this skill, ensure the user has configured their token in `skrun`'s encrypted secret vault:
+- Before using this skill, store your token in `skrun`'s encrypted secret vault scoped to `github-mcp`:
   ```bash
-  skrun secret set GITHUB_PERSONAL_ACCESS_TOKEN
+  skrun secret set GITHUB_PERSONAL_ACCESS_TOKEN --skill github-mcp
   ```
+  (Or, if you stored it as a global secret via `skrun secret set GITHUB_PERSONAL_ACCESS_TOKEN`, explicitly grant access with `skrun secret grant GITHUB_PERSONAL_ACCESS_TOKEN --skill github-mcp`.)
 - Never ask the user to paste their token into `skill.yaml` or client JSON configuration files.
 
 ## Operating Procedure
