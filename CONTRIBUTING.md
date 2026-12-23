@@ -2,6 +2,8 @@
 
 Thank you for helping grow the containerized Agent Skill ecosystem for `skrun`!
 
+For the full `skill.yaml` schema reference, OCI image checklist, `SKILL.md` authoring tips, and isolated local testing workflow with `skrun`, read [`docs/skill-developer-guide.md`](./docs/skill-developer-guide.md).
+
 ## Directory Layout
 
 Place every skill in its own directory under `skills/<skill-name>/`:
