@@ -5,10 +5,31 @@ description: Use when converting local documents between Markdown, DOCX, HTML, R
 
 # Document Conversion Workflow
 
+## Execution
+- **CLI**: `skrun exec doc-convert -- pandoc [args...]`
+- **MCP Gateway**: call `doc-convert__exec` with `{"entrypoint": "pandoc", "args": [...]}`
+
+All commands run offline (`network: none`) with container working directory `/workspace`. Pass clean workspace-relative paths.
+
+## Common Commands
+- **Extract plain text to stdout** (lightest option when you only need to read/summarize):
+  ```sh
+  skrun exec doc-convert -- pandoc docs/spec.docx -t plain --wrap=none
+  ```
+- **Convert DOCX/HTML/RST/EPUB to GitHub-Flavored Markdown**:
+  ```sh
+  skrun exec doc-convert -- pandoc docs/report.docx -t gfm --wrap=none -o out/report.md
+  ```
+- **Render standalone HTML with title**:
+  ```sh
+  skrun exec doc-convert -- pandoc docs/report.md --standalone --metadata title=Report -o out/report.html
+  ```
+- **General format conversion** (format inferred from file extensions):
+  ```sh
+  skrun exec doc-convert -- pandoc docs/spec.md -o out/spec.docx
+  ```
+
 ## Operating Procedure
-1. **Pick the lightest tool for the goal**:
-   - If you only need to read or summarize the contents of a `.docx`, `.epub`, or `.html` file, call `doc-convert__extract_text` first instead of creating temporary files.
-   - When turning rich documents into clean Markdown for editing or version control, prefer `doc-convert__to_markdown` (uses GitHub-Flavored Markdown with `--wrap=none`).
-   - For general extension-based conversion (e.g., Markdown → DOCX, RST → EPUB), use `doc-convert__convert`.
-2. **PDF caveat**: `pandoc/core` does not bundle a LaTeX engine (`pdflatex`/`xelatex`), so do not target `.pdf` output directly with `doc-convert__convert`; convert to `.html` or `.docx` instead and inform the user.
-3. **Offline sandbox & output directories**: This skill runs with `network: none`, so remote images or URLs referenced inside HTML/Markdown documents will not be fetched during conversion. Ensure any target output subdirectory (such as `out/`) already exists before invoking Pandoc, as Pandoc does not create missing parent directories automatically.
+1. **Pick the lightest output for the goal**: Extract plain text to stdout when only reading or summarizing; use `-t gfm --wrap=none` when producing Markdown for editing or version control.
+2. **PDF caveat**: `pandoc/core` does not bundle a LaTeX engine (`pdflatex`/`xelatex`), so do not target `.pdf` output directly; convert to `.html` or `.docx` instead and inform the user.
+3. **Offline sandbox & output directories**: Because `network: none` is enforced, remote images or URLs inside HTML/Markdown documents are not fetched during conversion. Ensure any target output subdirectory (such as `out/`) already exists before invoking Pandoc, as Pandoc does not create missing parent directories automatically.

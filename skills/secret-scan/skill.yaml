@@ -1,52 +1,13 @@
 name: secret-scan
-version: 1.0.0
+version: 2.0.0
 description: Offline, read-only secret and credential leak auditing for workspace files and directories powered by Gitleaks.
 image: zricethezav/gitleaks:v8.21.2
-mode: command
+
+entrypoints:
+  - gitleaks
 
 permissions:
   network: none
   workspace: ro
   memory_mb: 512
   cpus: 1.0
-
-tools:
-  - name: scan_workspace
-    description: Scan the entire authorized workspace directory for hardcoded API keys, tokens, and private keys, returning a redacted JSON report.
-    command:
-      - gitleaks
-      - detect
-      - --source
-      - /workspace
-      - --no-git
-      - --no-banner
-      - --redact
-      - --exit-code
-      - "0"
-      - --report-format
-      - json
-      - --report-path
-      - /dev/stdout
-
-  - name: scan_path
-    description: Scan a specific relative file or subdirectory inside the workspace for leaked secrets, returning a redacted JSON report.
-    inputs:
-      target:
-        type: file
-        access: ro
-        required: true
-        description: Relative file or directory path inside the workspace (e.g. src/ or config/prod.yaml).
-    command:
-      - gitleaks
-      - detect
-      - --source
-      - /workspace/{{.target}}
-      - --no-git
-      - --no-banner
-      - --redact
-      - --exit-code
-      - "0"
-      - --report-format
-      - json
-      - --report-path
-      - /dev/stdout

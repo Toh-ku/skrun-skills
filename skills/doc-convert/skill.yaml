@@ -1,94 +1,13 @@
 name: doc-convert
-version: 1.0.0
+version: 2.0.0
 description: Offline Pandoc 3 toolkit for converting between Markdown, DOCX, HTML, RST, EPUB, and plain text.
 image: pandoc/core:3-alpine
-mode: command
+
+entrypoints:
+  - pandoc
 
 permissions:
   network: none
   workspace: rw
   memory_mb: 512
   cpus: 1.0
-
-tools:
-  - name: convert
-    description: Convert a document between formats supported by Pandoc (format inferred from file extensions).
-    inputs:
-      input:
-        type: file
-        access: ro
-        required: true
-        description: Relative path to the source document inside the workspace (e.g. docs/spec.docx).
-      output:
-        type: file
-        access: rw
-        required: true
-        description: Relative path for the converted output document (e.g. out/spec.html).
-    command:
-      - pandoc
-      - /workspace/{{.input}}
-      - -o
-      - /workspace/{{.output}}
-
-  - name: to_markdown
-    description: Convert a DOCX, HTML, RST, LaTeX, or EPUB document into clean GitHub-Flavored Markdown (GFM).
-    inputs:
-      input:
-        type: file
-        access: ro
-        required: true
-        description: Relative path to the source document inside the workspace.
-      output:
-        type: file
-        access: rw
-        required: true
-        description: Relative path for the output Markdown file (e.g. out/report.md).
-    command:
-      - pandoc
-      - /workspace/{{.input}}
-      - -t
-      - gfm
-      - --wrap=none
-      - -o
-      - /workspace/{{.output}}
-
-  - name: to_html
-    description: Render a Markdown, RST, or DOCX document into a standalone HTML file with a document title.
-    inputs:
-      input:
-        type: file
-        access: ro
-        required: true
-        description: Relative path to the source document inside the workspace.
-      output:
-        type: file
-        access: rw
-        required: true
-        description: Relative path for the output HTML file (e.g. out/report.html).
-      title:
-        type: string
-        default: Document
-        description: Title embedded in the generated HTML head metadata.
-    command:
-      - pandoc
-      - /workspace/{{.input}}
-      - --standalone
-      - --metadata
-      - "title={{.title}}"
-      - -o
-      - /workspace/{{.output}}
-
-  - name: extract_text
-    description: Extract plain text from a DOCX, HTML, EPUB, or Markdown file directly to stdout without writing a new file.
-    inputs:
-      input:
-        type: file
-        access: ro
-        required: true
-        description: Relative path to the source document inside the workspace.
-    command:
-      - pandoc
-      - /workspace/{{.input}}
-      - -t
-      - plain
-      - --wrap=none

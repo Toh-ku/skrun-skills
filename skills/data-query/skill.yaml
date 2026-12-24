@@ -1,74 +1,13 @@
 name: data-query
-version: 1.0.0
+version: 2.0.0
 description: Read-only offline querying and format conversion across YAML, JSON, TOML, XML, and CSV files using yq v4.
 image: mikefarah/yq:4
-mode: command
+
+entrypoints:
+  - yq
 
 permissions:
   network: none
   workspace: ro
   memory_mb: 256
   cpus: 1.0
-
-tools:
-  - name: query
-    description: Evaluate a yq/jq-style expression against a YAML, JSON, TOML, XML, or CSV file and print the result to stdout.
-    inputs:
-      input:
-        type: file
-        access: ro
-        required: true
-        description: Relative path to the structured data file inside the workspace (e.g. config/app.yaml).
-      expression:
-        type: string
-        required: true
-        description: yq evaluation expression (e.g. '.services | keys', '.items[] | .name').
-    command:
-      - yq
-      - eval
-      - "{{.expression}}"
-      - /workspace/{{.input}}
-
-  - name: to_json
-    description: Convert a YAML, TOML, XML, or CSV file into formatted JSON on stdout.
-    inputs:
-      input:
-        type: file
-        access: ro
-        required: true
-        description: Relative path to the input data file inside the workspace.
-    command:
-      - yq
-      - eval
-      - -o=json
-      - .
-      - /workspace/{{.input}}
-
-  - name: to_yaml
-    description: Convert a JSON, TOML, XML, or CSV file into formatted YAML on stdout.
-    inputs:
-      input:
-        type: file
-        access: ro
-        required: true
-        description: Relative path to the input data file inside the workspace.
-    command:
-      - yq
-      - eval
-      - -o=yaml
-      - .
-      - /workspace/{{.input}}
-
-  - name: list_keys
-    description: List top-level keys of a YAML, JSON, or TOML document to inspect its schema before writing targeted queries.
-    inputs:
-      input:
-        type: file
-        access: ro
-        required: true
-        description: Relative path to the input data file inside the workspace.
-    command:
-      - yq
-      - eval
-      - keys
-      - /workspace/{{.input}}
