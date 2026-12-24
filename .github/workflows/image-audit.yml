@@ -12,7 +12,7 @@ on:
         default: ""
         type: string
       check_runtime:
-        description: "Pull mode:command images and verify warm-pool /bin/sh + sleep compatibility"
+        description: "Pull images and verify warm-pool /bin/sh + sleep + declared entrypoints"
         required: false
         default: true
         type: boolean
@@ -26,7 +26,7 @@ concurrency:
 
 jobs:
   audit-images:
-    name: Audit OCI Images & Warm-Pool Compatibility
+    name: Audit OCI Images, Warm-Pool & Entrypoints
     runs-on: ubuntu-latest
     steps:
       - name: Checkout skrun-skills
@@ -40,7 +40,7 @@ jobs:
       - name: Install PyYAML
         run: pip install --quiet pyyaml
 
-      - name: Inspect manifests and verify command-mode warm-pool compatibility
+      - name: Inspect manifests and verify warm-pool + entrypoints compatibility
         shell: bash
         env:
           TARGET_SKILL: ${{ inputs.skill }}
@@ -72,22 +72,22 @@ jobs:
           for d in dirs:
               spec = yaml.safe_load((d / "skill.yaml").read_text(encoding="utf-8"))
               name = spec["name"]
-              mode = spec.get("mode", "command")
+              entrypoints = ",".join(spec.get("entrypoints") or [])
               image = spec["image"]
               digest = spec.get("digest", "")
-              print(f"{name}\t{mode}\t{image}\t{digest}")
+              print(f"{name}\t{entrypoints}\t{image}\t{digest}")
           PY
           )"
 
           {
             echo "## OCI Image Audit Summary"
             echo ""
-            echo "| Skill | Mode | Image | Manifest | Warm-Pool (\`/bin/sh\` + \`sleep\`) |"
+            echo "| Skill | Entrypoints | Image | Manifest | Warm-Pool & Entrypoints |"
             echo "| :--- | :--- | :--- | :--- | :--- |"
           } >> "$GITHUB_STEP_SUMMARY"
 
           failed=0
-          while IFS=$'\t' read -r name mode image digest; do
+          while IFS=$'\t' read -r name entrypoints image digest; do
             [ -n "$name" ] || continue
             ref="$image"
             if [ -n "$digest" ]; then
@@ -96,7 +96,7 @@ jobs:
 
             echo "::group::Auditing $name ($ref)"
             manifest_status="FAIL"
-            runtime_status="N/A"
+            runtime_status="SKIPPED"
 
             if docker manifest inspect "$ref" >/dev/null 2>&1; then
               manifest_status="OK"
@@ -105,7 +105,9 @@ jobs:
               failed=1
             fi
 
-            if [ "$mode" = "command" ] && [ "$CHECK_RUNTIME" = "true" ] && [ "$manifest_status" = "OK" ]; then
+            if [ "$CHECK_RUNTIME" = "true" ] && [ "$manifest_status" = "OK" ]; then
+              check_script='command -v sleep >/dev/null || exit 2; for ep in "$@"; do command -v "$ep" >/dev/null 2>&1 || [ -x "$ep" ] || { echo "missing entrypoint: $ep" >&2; exit 3; }; done'
+              IFS=',' read -r -a ep_arr <<< "$entrypoints"
               if docker run --rm \
                 --network none \
                 --read-only \
@@ -113,18 +115,16 @@ jobs:
                 --cap-drop ALL \
                 --security-opt no-new-privileges:true \
                 --entrypoint /bin/sh \
-                "$ref" -c 'command -v sleep >/dev/null'; then
+                "$ref" -c "$check_script" -- "${ep_arr[@]}"; then
                 runtime_status="OK"
               else
-                echo "::error::Image for command-mode skill $name ($ref) failed warm-pool /bin/sh + sleep check"
+                echo "::error::Image for skill $name ($ref) failed warm-pool (/bin/sh + sleep) or entrypoint verification"
                 runtime_status="FAIL"
                 failed=1
               fi
-            elif [ "$mode" = "command" ] && [ "$CHECK_RUNTIME" != "true" ]; then
-              runtime_status="SKIPPED"
             fi
 
-            echo "| \`$name\` | \`$mode\` | \`$ref\` | $manifest_status | $runtime_status |" >> "$GITHUB_STEP_SUMMARY"
+            echo "| \`$name\` | \`$entrypoints\` | \`$ref\` | $manifest_status | $runtime_status |" >> "$GITHUB_STEP_SUMMARY"
             echo "::endgroup::"
           done <<< "$audit_list"
 

@@ -13,18 +13,16 @@ body:
     attributes:
       label: Skill 名称
       description: 需符合 `^[a-z0-9][a-z0-9_-]{0,63}$`（建议使用 kebab-case，且禁止包含双下划线 `__`）
-      placeholder: 例如：semgrep-scan / pdf-extract / postgres-mcp
+      placeholder: 例如：semgrep-scan / huashu-motion / pdf-extract
     validations:
       required: true
 
-  - type: dropdown
-    id: mode
+  - type: input
+    id: entrypoints
     attributes:
-      label: 预期执行模式
-      options:
-        - "mode: command（结构化 argv 命令模板，复用现有 CLI 镜像）"
-        - "mode: mcp-stdio（上游 MCP Server 容器透传）"
-        - "待讨论"
+      label: 预期入口命令白名单 (`entrypoints`)
+      description: 列出容器内允许执行的非 Shell 可执行文件（禁止 sh/bash/pwsh 等裸 Shell）
+      placeholder: 例如：om, ffmpeg, ffprobe 或 semgrep
     validations:
       required: true
 
@@ -32,11 +30,11 @@ body:
     id: purpose
     attributes:
       label: 使用场景与核心能力
-      description: 该 Skill 解决什么高频问题？预期暴露哪些 Tools 以及在 `SKILL.md` 中引导怎样的工作流？
+      description: 该 Skill 解决什么高频问题？在 `SKILL.md`（及可选 `references/`）中会提供怎样的 Agent 工作流？
       placeholder: |
         - 典型场景：...
-        - 预期 Tools：...
-        - 工作流要点：...
+        - 常用命令：...
+        - 工作流与文档资产：...
     validations:
       required: true
 
@@ -44,13 +42,13 @@ body:
     id: image_and_permissions
     attributes:
       label: 候选 OCI 镜像与最小权限需求
-      description: "请尽量给出可复现的公开镜像（`mode: command` 镜像需含 `/bin/sh` 与 `sleep` 且支持只读根文件系统），并遵循最小权限原则。"
+      description: "请尽量给出可复现的公开镜像（需含 `/bin/sh` 与 `sleep` 且支持只读根文件系统），并遵循最小权限原则。"
       value: |
         - OCI 镜像: (例如 `ghcr.io/...:<version>` 或官方 Alpine/Debian 镜像)
         - 网络权限 (`network`): `none` / `allowlist`（列出必需域名）
         - 工作区权限 (`workspace`): `none` / `ro` / `rw`
         - 所需密钥 (`secrets`): 无 / 列出大写环境变量名
-        - 资源配额 (`memory_mb` / `cpus`): 例如 `512 MB / 1.0 CPU`
+        - 资源配额 (`memory_mb` / `cpus` / `tmpfs_mb` / `shm_mb` / `pids_limit` / `timeout_sec`): 默认或说明扩容原因
     validations:
       required: true
 

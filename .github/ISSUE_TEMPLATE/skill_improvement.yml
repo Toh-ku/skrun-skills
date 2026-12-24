@@ -1,5 +1,5 @@
 name: Skill 改进 / 镜像更新
-description: 为已有 Skill 建议新增工具、升级镜像/锁定 Digest、收紧权限或优化 SKILL.md
+description: 为已有 Skill 建议新增入口、升级镜像/锁定 Digest、调整资源配额或优化 SKILL.md
 title: "[Improvement]: "
 labels: ["enhancement"]
 body:
@@ -17,8 +17,6 @@ body:
         - "doc-convert"
         - "data-query"
         - "secret-scan"
-        - "filesystem-mcp"
-        - "github-mcp"
         - "全部 Skill / 仓库文档与 CI"
     validations:
       required: true
@@ -28,10 +26,10 @@ body:
     attributes:
       label: 改进类型
       options:
-        - "新增 Tool 或补充实用参数"
+        - "补充入口命令 (`entrypoints`) 或常用命令指引"
         - "升级 OCI 镜像版本或锁定 sha256 digest"
-        - "优化 SKILL.md Agent 工作流提示"
-        - "收紧沙箱权限（网络 / 工作区 / 资源配额）"
+        - "优化 SKILL.md / references/ Agent 工作流提示"
+        - "调整沙箱权限或资源配额（网络 / 工作区 / tmpfs / shm / pids）"
         - "文档或 CI 校验改进"
     validations:
       required: true
@@ -48,7 +46,7 @@ body:
     id: compatibility
     attributes:
       label: 兼容性与权限影响（可选）
-      description: 该改动是否会改变现有 Tool 入参、默认行为，或需要扩大权限声明？
+      description: 该改动是否会影响现有调用方式，或需要扩大权限/资源配额？
     validations:
       required: false
 

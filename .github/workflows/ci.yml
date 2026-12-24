@@ -6,6 +6,12 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      skrun_ref:
+        description: "Branch or tag of Toh-ku/skrun to test against (default: main)"
+        required: false
+        default: "main"
+        type: string
 
 permissions:
   contents: read
@@ -30,7 +36,7 @@ jobs:
       - name: Install PyYAML
         run: pip install --quiet pyyaml
 
-      - name: Validate skill manifests and SKILL.md workflows
+      - name: Validate skill manifests, doc assets, and SKILL.md workflows
         run: python3 .github/scripts/validate_skills.py
 
   skrun-cli-check:
@@ -39,12 +45,27 @@ jobs:
     steps:
       - name: Checkout skrun-skills
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Checkout skrun runtime
-        uses: actions/checkout@v4
-        with:
-          repository: Toh-ku/skrun
-          path: .skrun-runtime
+        shell: bash
+        env:
+          SKRUN_REPO_TOKEN: ${{ secrets.SKRUN_REPO_TOKEN }}
+          SKRUN_REF: ${{ inputs.skrun_ref || 'main' }}
+          GIT_TERMINAL_PROMPT: "0"
+        run: |
+          set -euo pipefail
+          if [ -n "$SKRUN_REPO_TOKEN" ]; then
+            auth_header="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$SKRUN_REPO_TOKEN" | base64 -w0)"
+            git -c "http.https://github.com/.extraheader=${auth_header}" \
+              clone --depth 1 --branch "$SKRUN_REF" https://github.com/Toh-ku/skrun.git .skrun-runtime
+          else
+            if ! git clone --depth 1 --branch "$SKRUN_REF" https://github.com/Toh-ku/skrun.git .skrun-runtime; then
+              echo "::error::Failed to clone Toh-ku/skrun ($SKRUN_REF). If Toh-ku/skrun is private, add a read-only PAT as repository secret SKRUN_REPO_TOKEN."
+              exit 1
+            fi
+          fi
 
       - name: Set up Go
         uses: actions/setup-go@v5
@@ -56,7 +77,7 @@ jobs:
         working-directory: .skrun-runtime
         run: go build -o "$RUNNER_TEMP/skrun" ./cmd/skrun
 
-      - name: Verify install, SKILL.md sync, list, run help, and remove
+      - name: Verify install, doc sync, list, exec help, and remove
         shell: bash
         run: |
           set -euo pipefail
@@ -80,7 +101,21 @@ jobs:
               exit 1
             fi
 
-            "$SKRUN" run "$name"
+            # Verify optional references/ and assets/ doc directories synced byte-for-byte (ADR-0017).
+            for sub in references assets; do
+              if [ -d "skills/$name/$sub" ]; then
+                while IFS= read -r -d '' src_file; do
+                  rel="${src_file#skills/$name/}"
+                  dst_file="$SKRUN_AGENTS_SKILLS_DIR/$name/$rel"
+                  if [ ! -f "$dst_file" ] || ! cmp -s "$src_file" "$dst_file"; then
+                    echo "::error::Synced doc asset $rel for $name missing or differs"
+                    exit 1
+                  fi
+                done < <(find "skills/$name/$sub" -type f -print0)
+              fi
+            done
+
+            "$SKRUN" exec "$name"
             installed=$((installed + 1))
             echo "::endgroup::"
           done
@@ -106,8 +141,8 @@ jobs:
           for dir in skills/*/; do
             name="$(basename "$dir")"
             "$SKRUN" remove "$name"
-            if [ -e "$SKRUN_AGENTS_SKILLS_DIR/$name/SKILL.md" ]; then
-              echo "::error::Synced SKILL.md for $name was not cleaned up on remove"
+            if [ -e "$SKRUN_AGENTS_SKILLS_DIR/$name" ]; then
+              echo "::error::Synced directory for $name was not cleaned up on remove"
               exit 1
             fi
           done

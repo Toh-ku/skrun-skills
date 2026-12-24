@@ -18,8 +18,6 @@ body:
         - "doc-convert"
         - "data-query"
         - "secret-scan"
-        - "filesystem-mcp"
-        - "github-mcp"
         - "其他 Skill / 仓库文档与 CI"
     validations:
       required: true
@@ -29,9 +27,9 @@ body:
     attributes:
       label: 问题类型
       options:
-        - "skill.yaml 参数、命令模板或权限配置错误"
+        - "skill.yaml 入口白名单、权限或资源配额配置错误"
         - "OCI 镜像拉取失败、只读根文件系统或温池兼容问题"
-        - "SKILL.md 工作流指引有误、过时或不完整"
+        - "SKILL.md 或 references/ 工作流指引有误、过时或不完整"
         - "安全边界或最小权限问题"
         - "其他"
     validations:
@@ -58,7 +56,7 @@ body:
       description: 列出可以稳定复现该问题的命令或 MCP 调用参数。
       placeholder: |
         1. `skrun install official/<skill>`
-        2. `skrun run <skill> <tool> ...`
+        2. `skrun exec <skill> -- <entrypoint> ...`
         3. 出现错误 ...
     validations:
       required: true
